@@ -1,6 +1,9 @@
-from ..models import BaseCharacterClass, CharacterStats
-from ..parsers import parse_sparse_table, parse_additive_table
-from fighter import FIGHTER_XP, FIGHTER_PROFICIENCIES
+from ..acks_character import AcksCharacter, CharacterStats
+from ..parsers import (
+    parse_sparse_table,
+    parse_additive_table,
+)
+from src.charclasses.fighter import FIGHTER_XP, FIGHTER_PROFICIENCIES
 
 EXPLORER_ATTACKS = parse_sparse_table(
     [
@@ -352,10 +355,26 @@ EXPLORER_POWERS = parse_additive_table(
     ]
 )
 
-EXPLORER_PROFICIENCIES = FIGHTER_PROFICIENCIES
+EXPLORER_PROFICIENCIES = parse_additive_table(
+    [
+        [1, [
+            "Armor (very light, light, medium)",
+            "All Missile Weapons",
+            "Melee Weapons (tiny, small, medium)Dual Weapon",
+            "Two-Handed weapon",
+            "Sword and Shield",
+            "class", 
+            "general"]
+        ],
+        [3, "class"],
+        [6, "class"],
+        [9, ["class", "general"]],
+        [12, "class"],
+        [13, "general"],
+    ]
+)
 
-
-class Explorer(BaseCharacterClass):
+class Explorer(AcksCharacter):
     def __init__(self, stats: CharacterStats | None, template_roll=0, level=1):
         super().__init__(
             stats=stats,
@@ -363,7 +382,7 @@ class Explorer(BaseCharacterClass):
             level=level,
             key_attribute="CON",
             secondary_attributes=["STR", "DEX", "WIL"],
-            hit_dice="1d6",
+            hit_dice="d6",
             max_level=14,
             class_attacks=EXPLORER_ATTACKS,
             class_powers=EXPLORER_POWERS,
@@ -377,12 +396,3 @@ class Explorer(BaseCharacterClass):
 
     def get_cleaves(self, level: int):
         return level
-
-    def get_combat_proficiencies(self):
-        return [
-            "Armor (very light, light, medium)",
-            "All Missile Weapons",
-            "Melee Weapons (tiny, small, medium)Dual Weapon",
-            "Two-Handed weapon",
-            "Sword and Shield",
-        ]

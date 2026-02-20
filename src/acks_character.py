@@ -4,6 +4,7 @@ import dice
 
 # A Character's statistics
 
+
 @dataclass
 class CharacterStats:
     STR: int
@@ -12,6 +13,7 @@ class CharacterStats:
     DEX: int
     CON: int
     CHA: int
+
 
 ATTRIBUTE_MODIFIERS = parse_sparse_table(
     [
@@ -52,22 +54,22 @@ def roll_stats(key: str, secondary: list[str], requirements):
     return CharacterStats(**statmap)
 
 
-class BaseCharacterClass:
+class AcksCharacter:
     def __init__(
         self,
         stats: CharacterStats | None = None,
         template_roll: int = 3,
-        level = 1,
-        key_attribute = "",
+        level=1,
+        key_attribute="",
         secondary_attributes: list[str] = [],
         hit_dice: str = "1d6",
-        max_level = 14,
-        class_attacks: list[list[int, int]] = [],
-        class_powers: list[int, list[str]] = [],
-        class_proficiencies: list[int, list[str]] = [],
+        max_level=14,
+        class_attacks: dict[int, list[int]] = {},
+        class_powers: dict[int, list[str]] = {},
+        class_proficiencies: dict[int, list[str]] = {},
         class_reqs: CharacterStats | None = None,
-        class_saves: map[str, list[int, int]] = {},
-        class_templates: map = {},
+        class_saves: dict[str, dict[int, int]] = {},
+        class_templates: dict = {},
         class_titles: list[str] = [],
         class_xp: list[int] = [],
     ):
@@ -77,17 +79,32 @@ class BaseCharacterClass:
         self.class_saves = class_saves
         self.class_titles = class_titles
         self.class_xp = class_xp
-        
+
         self.hit_dice = hit_dice
         self.max_level = max_level
+        self.hp = 0 # will be set during levelling
 
         template_roll = self._ensure_template_roll(template_roll)
-        self.template = class_templates[template_roll][1]
-        self.stats = self._ensure_stats(stats, key_attribute, secondary_attributes, class_reqs)
+        template = class_templates[str(template_roll)]
+        if not template:
+            print(class_templates)
+            raise(f"No such template: {template_roll}")
+        print(template)
+        self.template = template
+        self.stats = self._ensure_stats(
+            stats, key_attribute, secondary_attributes, class_reqs
+        )
 
         self.set_level(level)
- 
-    def _ensure_stats(self, stats: CharacterStats | None, key_attribute: str, secondary_attributes: list[str], class_reqs: CharacterStats | None):
+        self.equipment = template["EQUIPMENT"]
+
+    def _ensure_stats(
+        self,
+        stats: CharacterStats | None,
+        key_attribute: str,
+        secondary_attributes: list[str],
+        class_reqs: CharacterStats | None,
+    ):
         work_stats = stats
         if not work_stats:
             work_stats = roll_stats(key_attribute, secondary_attributes, class_reqs)
@@ -104,10 +121,19 @@ class BaseCharacterClass:
         return work_roll
 
     def _get_proficiencies(self):
-        profs = self.class_proficiencies[self.level][:]
+        profs = self.class_proficiencies[str(self.level)][:]
         profs.extend(self.template["PROFICIENCIES"])
         profs.sort()
         return profs
+    
+    def _reroll_hp(self):
+        """When levelling, reroll HP, ensuring at least one greater than last level."""
+        curr = self.hp or 0
+        con_mod = ATTRIBUTE_MODIFIERS[str(self.stats.CON)]
+        hp = int(dice.roll(f"{self.level}{self.hit_dice}")) + self.level * con_mod
+        if hp <= curr:
+            hp = curr + 1
+        self.hp = hp
 
     def get_cleaves(self):
         return 1
@@ -129,15 +155,16 @@ class BaseCharacterClass:
             target = self.class_xp[current + 1]
             if self.xp >= target:
                 self.set_level(self.level + 1, self.xp)
-                print(f"{self.name} now level {self.level}") 
+                print(f"{self.name} now level {self.level}")
 
-    def set_level(self, level: int, xp = 0):
+    def set_level(self, level: int, xp=0):
         if level > self.max_level:
             print("Already at max level")
             return
-        self.attack_throw = self.class_attacks[level]
+        self.attack_throw = self.class_attacks[str(level)]
         self.level = level
-        self.powers = self.class_powers[level]
-        self.proficiencies = self._get_proficiencies(level)
-        self.title = self.class_titles[level]
-        self.xp = xp if xp else self.class_xp[level]
+        self.powers = self.class_powers[str(level)]
+        self.proficiencies = self._get_proficiencies()
+        self.title = self.class_titles[level-1]
+        self.xp = xp if xp else self.class_xp[level-1]
+        self._reroll_hp()

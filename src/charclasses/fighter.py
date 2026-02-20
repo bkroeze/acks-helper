@@ -1,5 +1,8 @@
-from ..models import BaseCharacterClass, CharacterStats
-from ..parsers import parse_additive_table, parse_sparse_table
+from ..acks_character import AcksCharacter, CharacterStats
+from ..parsers import (
+    parse_additive_table,
+    parse_sparse_table
+)
 
 FIGHTER_ATTACKS = parse_sparse_table(
     [
@@ -17,11 +20,7 @@ FIGHTER_ATTACKS = parse_sparse_table(
 )
 
 FIGHTER_DAMAGE_BONUS = parse_sparse_table(
-    ["1-2", 1],
-    ["3-5", 2],
-    ["6-8", 3],
-    ["9-11", 4],
-    ["12-14", 5]
+    [["1-2", 1], ["3-5", 2], ["6-8", 3], ["9-11", 4], ["12-14", 5]]
 )
 
 FIGHTER_XP = [
@@ -38,7 +37,7 @@ FIGHTER_XP = [
     490000,
     610000,
     730000,
-    850000
+    850000,
 ]
 
 FIGHTER_TITLES = [
@@ -55,24 +54,34 @@ FIGHTER_TITLES = [
     "Warlord 11",
     "Warlord 12",
     "Warlord 13",
-    "Overlord"
+    "Overlord",
 ]
 
-FIGHTER_POWERS = parse_additive_table([
-    [1, "Manual of Arms"],
-    [5, "Battlefield Prowess"],
-    [9, "Castle"]
-])
+FIGHTER_POWERS = parse_additive_table(
+    [[1, "Manual of Arms"], 
+        [5, "Battlefield Prowess"], 
+        [9, "Castle"]]
+)
 
-FIGHTER_PROFICIENCIES = parse_additive_table([
-    [1, ["class", "general"]],
-    [3, "class"],
-    [5, "general"]
-    [6, "class"],
-    [9, ["class", "general"]],
-    [12, "class"],
-    [13, "general"]
-])
+
+FIGHTER_PROFICIENCIES = parse_additive_table(
+    [
+        [1, [
+                "All Armor",
+            "All Weapons",
+            "Dual Weapon",
+            "Two-Handed weapon",
+            "Sword and Shield",
+            "class", 
+            "general"]
+        ],
+        [3, "class"],
+        [6, "class"],
+        [9, ["class", "general"]],
+        [12, "class"],
+        [13, "general"],
+    ]
+)
 
 FIGHTER_SAVES = {
     "PARALYSIS": parse_sparse_table(
@@ -163,7 +172,8 @@ FIGHTER_TEMPLATES = parse_sparse_table(
                     "embossed belt",
                     "low boots",
                     "backpack",
-                    "waterskin1 week's iron rations",
+                    "waterskin",
+                    "1 week's iron rations",
                     "(enc. 4 4/6 st)",
                 ],
             },
@@ -334,55 +344,27 @@ FIGHTER_TEMPLATES = parse_sparse_table(
 )
 
 
-class Fighter(BaseCharacterClass):
-    def __init__(self, stats: CharacterStats | None, template_roll=0, level=1):
+class Fighter(AcksCharacter):
+    def __init__(self, stats: CharacterStats | None = None, template_roll=0, level=1):
         super().__init__(
-            stats = stats,
-            template_roll = template_roll,
-            level = level,
-            key_attribute = "STR",
-            secondary_attributes = ["CON", "DEX", "WIL"],
-            hit_dice = "1d8",
-            max_level = 14,
-            class_attacks = FIGHTER_ATTACKS,
-            class_powers = FIGHTER_POWERS,
-            class_proficiencies = FIGHTER_PROFICIENCIES,
-            class_reqs = None,
-            class_saves = FIGHTER_SAVES,
-            class_templates = FIGHTER_TEMPLATES,
-            class_titles = FIGHTER_TITLES,
-            class_xp=FIGHTER_XP
+            stats=stats,
+            template_roll=template_roll,
+            level=level,
+            key_attribute="STR",
+            secondary_attributes=["CON", "DEX", "WIL"],
+            hit_dice="d8",
+            max_level=14,
+            class_attacks=FIGHTER_ATTACKS,
+            class_powers=FIGHTER_POWERS,
+            class_proficiencies=FIGHTER_PROFICIENCIES,
+            class_reqs=None,
+            class_saves=FIGHTER_SAVES,
+            class_templates=FIGHTER_TEMPLATES,
+            class_titles=FIGHTER_TITLES,
+            class_xp=FIGHTER_XP,
         )
 
     def get_cleaves(self, level: int):
         return level
 
-    def get_combat_proficiencies(self):
-        return [
-            "All Armor",
-            "All Weapons",
-            "Dual Weapon",
-            "Two-Handed weapon",
-            "Sword and Shield",
-        ]
-
-    def get_proficiencies(self):
-        level = self.level
-        choices = ["Fighter", "General"]
-        choices.extend(self.get_template()["PROFICIENCIES"])
-        if level >= 3:
-            choices += "Fighter"
-        if level >= 5:
-            choices += "General"
-        if level >= 6:
-            choices += "Fighter"
-        if level >= 9:
-            choices.extend(["Fighter", "General"])
-        if level >= 12:
-            choices += "Fighter"
-        if level >= 13:
-            choices += "General"
-
-        choices.sort()
-        return choices
 
